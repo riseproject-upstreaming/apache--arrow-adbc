@@ -44,12 +44,35 @@ git checkout "${vcpkg_version}"
 if [[ "$OSTYPE" == "msys" ]]; then
   ./bootstrap-vcpkg.bat -disableMetrics
 else
+  if [[ "$(uname -m)" == "riscv64" ]]; then
+    export VCPKG_FORCE_SYSTEM_BINARIES=1
+  fi
   ./bootstrap-vcpkg.sh -disableMetrics
 fi
 
 if [ -f "${vcpkg_ports_patch}" ]; then
   git apply --verbose --ignore-whitespace ${vcpkg_ports_patch}
   echo "Patch successfully applied to the VCPKG port files!"
+fi
+
+# vcpkg's openssl port enables enable-ec_nistp_64_gcc_128 for riscv64 in
+# ports/openssl/portfile.cmake, while ports/openssl/unix/portfile.cmake falls
+# through to linux-generic32 instead of linux64-riscv64.
+if [ -f ports/openssl/unix/portfile.cmake ] && ! grep -q 'linux64-riscv64' ports/openssl/unix/portfile.cmake; then
+  git apply --verbose --ignore-whitespace <<'EOF'
+diff --git a/ports/openssl/unix/portfile.cmake b/ports/openssl/unix/portfile.cmake
+--- a/ports/openssl/unix/portfile.cmake
++++ b/ports/openssl/unix/portfile.cmake
+@@ -57,6 +57,8 @@ elseif(VCPKG_TARGET_IS_LINUX)
+         set(OPENSSL_ARCH linux-x86_64)
+     elseif(VCPKG_TARGET_ARCHITECTURE MATCHES "x86")
+         set(OPENSSL_ARCH linux-x86)
++    elseif(VCPKG_TARGET_ARCHITECTURE MATCHES "riscv64")
++        set(OPENSSL_ARCH linux64-riscv64)
+     else()
+         set(OPENSSL_ARCH linux-generic32)
+     endif()
+EOF
 fi
 
 popd

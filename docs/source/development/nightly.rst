@@ -92,15 +92,19 @@ Example::
    * - Operating System
      - AMD64 (x86_64)
      - AArch64
+     - RISC-V (riscv64)
 
    * - Linux
+     - Yes ✅
      - Yes ✅
      - Yes ✅
 
    * - macOS
      - Yes ✅
      - Yes ✅
+     - No ❌
 
    * - Windows
      - Yes ✅
+     - No ❌
      - No ❌

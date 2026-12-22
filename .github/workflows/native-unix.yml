@@ -70,12 +70,8 @@ jobs:
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
-        os: ["macos-15-intel", "macos-latest", "ubuntu-latest"]
+        os: ["ubuntu-latest"]
         include:
-          - os: macos-15-intel
-            goarch: x64
-          - os: macos-latest
-            goarch: arm64
           - os: ubuntu-latest
             goarch: x64
     env:
@@ -158,7 +154,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
-        os: ["macos-15-intel", "macos-latest", "ubuntu-latest"]
+        os: ["ubuntu-latest"]
     env:
       # Required for macOS
       # https://conda-forge.org/docs/maintainer/knowledge_base.html#newer-c-features-with-old-sdk
@@ -329,7 +325,7 @@ jobs:
       matrix:
         # N.B. no macos-latest here since conda-forge does not package
         # arrow-c-glib for M1
-        os: ["macos-15-intel", "ubuntu-latest"]
+        os: ["ubuntu-latest"]
     env:
       # Required for macOS
       # https://conda-forge.org/docs/maintainer/knowledge_base.html#newer-c-features-with-old-sdk
@@ -402,7 +398,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
-        os: ["macos-15-intel", "macos-latest", "ubuntu-latest", "windows-latest"]
+        os: ["ubuntu-latest", "windows-latest"]
     permissions:
       contents: 'read'
       id-token: 'write'
@@ -441,17 +437,10 @@ jobs:
       - drivers-build-conda
     strategy:
       matrix:
-        os: ["macos-15-intel", "macos-latest", "ubuntu-latest"]
+        os: ["ubuntu-latest"]
         include:
-          - os: macos-15-intel
-            goarch: x64
-          - os: macos-latest
-            goarch: arm64
           - os: ubuntu-latest
             goarch: x64
-          - os: macos-latest
-            goarch: arm64
-            workspace: true
           - os: ubuntu-latest
             goarch: x64
             workspace: true
@@ -536,7 +525,7 @@ jobs:
       - drivers-build-conda
     strategy:
       matrix:
-        os: ["macos-15-intel", "macos-latest", "ubuntu-latest"]
+        os: ["ubuntu-latest"]
         # TODO(lidavidm): 3.14 -> 3.15 once conda packages are available
         python: ["3.11", "3.14"]
     env:

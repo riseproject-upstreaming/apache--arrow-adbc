@@ -28,8 +28,8 @@ source "${script_dir}/python_util.sh"
 
 function check_wheels {
     if [[ $(uname) == "Linux" ]]; then
-        echo "=== Tag $component wheel with manylinux${MANYLINUX_VERSION} ==="
-        auditwheel repair "$@" -L . -w repaired_wheels --plat manylinux_2_28_${CIBW_ARCHS}
+        echo "=== Tag $component wheel with manylinux_${MANYLINUX_VERSION} ==="
+        auditwheel repair "$@" -L . -w repaired_wheels --plat manylinux_${MANYLINUX_VERSION}_${CIBW_ARCHS}
     else # macOS
         echo "=== Tag $component wheel with macOS ==="
         delocate-wheel -v -k -w repaired_wheels "$@"
@@ -82,8 +82,8 @@ for component in $COMPONENTS; do
 
         for wheel in repaired_wheels/*.whl; do
             if [[ "$(uname)" = "Linux" ]]; then
-                if ! [[ $(basename "${wheel}") == *manylinux_2_28* ]]; then
-                    echo "Wheel does not support manylinux_2_28: ${wheel}"
+                if ! [[ $(basename "${wheel}") == *manylinux_${MANYLINUX_VERSION}* ]]; then
+                    echo "Wheel does not support manylinux_${MANYLINUX_VERSION}: ${wheel}"
                     exit 1
                 fi
             fi

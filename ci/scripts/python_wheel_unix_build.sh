@@ -51,7 +51,7 @@ function check_visibility {
     # our manylinux requirement
     # https://github.com/pypa/manylinux?tab=readme-ov-file#manylinux_2_28-almalinux-8-based
     # https://gcc.gnu.org/onlinedocs/libstdc++/manual/abi.html
-    local -r glibc_max=2.28
+    local -r glibc_max=${MANYLINUX_VERSION/_/.}
     local -r glibcxx_max=3.4.33
     local -r glibc_requirement=$(grep -Eo 'GLIBC_\S+' nm_arrow.log | awk -F_ '{print $2}' | sort --version-sort -u | tail -n1)
     local -r glibc_maxver=$(echo -e "${glibc_requirement}\n${glibc_max}" | sort --version-sort | tail -n1)

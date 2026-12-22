@@ -186,6 +186,7 @@ services:
       platforms:
         - linux/amd64
         - linux/arm64
+        - linux/riscv64
     volumes:
       - .:/adbc
     # Must set safe.directory so go/miniver won't error when calling git
@@ -199,6 +200,7 @@ services:
       platforms:
         - linux/amd64
         - linux/arm64
+        - linux/riscv64
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - .:/adbc
@@ -208,6 +210,9 @@ services:
   python-wheel-manylinux-test:
     image: ${ARCH}/python:${PYTHON}-slim
     platform: ${PLATFORM}
+    environment:
+      - PIP_EXTRA_INDEX_URL
+      - PIP_PREFER_BINARY
     volumes:
       - .:/adbc:delegated
     command: /adbc/ci/scripts/python_wheel_unix_test.sh /adbc
@@ -215,6 +220,9 @@ services:
   python-wheel-manylinux-freethreaded-test:
     image: ghcr.io/astral-sh/uv:trixie-slim
     platform: ${PLATFORM}
+    environment:
+      - PIP_EXTRA_INDEX_URL
+      - PIP_PREFER_BINARY
     volumes:
       - .:/adbc:delegated
     command: bash -c 'uv venv --python ${PYTHON} && source ./.venv/bin/activate && python -m ensurepip && PYTHON_GIL=0 /adbc/ci/scripts/python_wheel_unix_test.sh /adbc'

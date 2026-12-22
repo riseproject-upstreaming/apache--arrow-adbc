@@ -30,12 +30,15 @@ ENTRYPOINT ["/bin/bash", "-i", "-c"]
 
 # -------------------- System Dependencies --------------------
 # Some of these dependencies are needed to build things like OpenSSL in vcpkg
-RUN ulimit -n 1024 && yum install -y autoconf autoconf-archive curl git flex perl-IPC-Cmd perl-Time-Piece unzip wget yum-utils zip
+RUN ulimit -n 1024 && yum install -y autoconf autoconf-archive curl git flex perl-core perl-IPC-Cmd perl-Time-Piece unzip wget yum-utils zip
 # docker is aliased to podman by AlmaLinux, but we want real Docker
-# (podman is just too different)
-RUN ulimit -n 1024 && yum remove -y docker
-RUN yum-config-manager --add-repo https://download.docker.com/linux/centos/docker-ce.repo
-RUN ulimit -n 1024 && yum install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+# (podman is just too different). docker-ce has no riscv64 CentOS repo and is
+# not needed for python-wheel-manylinux-build.
+RUN if [[ ${TARGETPLATFORM} != "linux/riscv64" ]]; then                                                        \
+        ulimit -n 1024 && yum remove -y docker &&                                                              \
+        yum-config-manager --add-repo https://download.docker.com/linux/centos/docker-ce.repo &&               \
+        ulimit -n 1024 && yum install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin; \
+    fi
 
 # -------------------- Python --------------------
 RUN PYTHON_ROOT=$(find /opt/python -name cp${PYTHON/./}-cp${PYTHON/./}) && \
@@ -53,16 +56,23 @@ RUN if [[ ${TARGETPLATFORM} == "linux/amd64" ]]; then                           
         export ARCH="amd64" CMAKE_ARCH=x86_64;                                                                  \
     elif [[ ${TARGETPLATFORM} == "linux/arm64" ]]; then                                                         \
         export ARCH="arm64" CMAKE_ARCH=aarch64;                                                                 \
+    elif [[ ${TARGETPLATFORM} == "linux/riscv64" ]]; then                                                       \
+        export ARCH="riscv64" CMAKE_ARCH="";                                                                    \
     else                                                                                                        \
         echo "Unsupported platform: ${TARGETPLATFORM}";                                                         \
         exit 1;                                                                                                 \
     fi &&                                                                                                       \
-    wget --no-verbose -O cmake.tar.gz                                                                           \
-      https://github.com/Kitware/CMake/releases/download/v${CMAKE}/cmake-${CMAKE}-linux-${CMAKE_ARCH}.tar.gz && \
+    if [[ -n "${CMAKE_ARCH}" ]]; then                                                                           \
+        wget --no-verbose -O cmake.tar.gz                                                                       \
+          https://github.com/Kitware/CMake/releases/download/v${CMAKE}/cmake-${CMAKE}-linux-${CMAKE_ARCH}.tar.gz && \
+        tar -C /usr/local -xzf cmake.tar.gz &&                                                                  \
+        rm -f cmake.tar.gz;                                                                                     \
+    elif ! command -v cmake >/dev/null; then                                                                    \
+        ulimit -n 1024 && yum install -y cmake;                                                                 \
+    fi &&                                                                                                       \
     wget --no-verbose -O go.tar.gz https://go.dev/dl/go${GO}.linux-${ARCH}.tar.gz &&                            \
-    tar -C /usr/local -xzf cmake.tar.gz &&                                                                      \
     tar -C /usr/local -xzf go.tar.gz &&                                                                         \
-    rm -f cmake.tar.gz go.tar.gz
+    rm -f go.tar.gz
 
 ENV PATH="/usr/local/go/bin:${PATH}"
 
