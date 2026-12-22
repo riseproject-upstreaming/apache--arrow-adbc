@@ -115,10 +115,18 @@ function setup_build_vars {
             export CIBW_ARCHS="x86_64"
             export PYTHON_ARCH="x86_64"
             export VCPKG_ARCH="x64"
+            export MANYLINUX_VERSION="2_28"
         elif [[ "${arch}" = "arm64v8" ]]; then
             export CIBW_ARCHS="aarch64"
             export PYTHON_ARCH="arm64"
             export VCPKG_ARCH="arm64"
+            export MANYLINUX_VERSION="2_28"
+        elif [[ "${arch}" = "riscv64" ]]; then
+            export CIBW_ARCHS="riscv64"
+            export PYTHON_ARCH="riscv64"
+            export VCPKG_ARCH="riscv64"
+            export MANYLINUX_VERSION="2_39"
+            export VCPKG_FORCE_SYSTEM_BINARIES=1
         else
             echo "Unknown architecture: ${arch}"
             exit 1
@@ -130,6 +138,7 @@ function setup_build_vars {
     export CIBW_SKIP="pp* cp38-* cp39-* cp310-* ${CIBW_SKIP}"
     export CIBW_MANYLINUX_X86_64_IMAGE="manylinux_2_28"
     export CIBW_MANYLINUX_AARCH64_IMAGE="manylinux_2_28"
+    export CIBW_MANYLINUX_RISCV64_IMAGE="manylinux_2_39"
 }
 
 function test_packages {

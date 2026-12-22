@@ -536,14 +536,20 @@ jobs:
       max-parallel: 2
       fail-fast: false
       matrix:
-        arch: ["amd64", "arm64v8"]
+        arch: ["amd64", "arm64v8", "riscv64"]
         include:
           - arch: amd64
             platform: "linux/amd64"
             runs_on: "ubuntu-latest"
+            manylinux_version: "2_28"
           - arch: arm64v8
             platform: "linux/arm64/v8"
             runs_on: "ubuntu-24.04-arm"
+            manylinux_version: "2_28"
+          - arch: riscv64
+            platform: "linux/riscv64"
+            runs_on: "ubuntu-24.04-riscv"
+            manylinux_version: "2_39"
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -574,9 +580,27 @@ jobs:
       - name: Build wheel
         env:
           ARCH: ${{ matrix.arch }}
+          MANYLINUX: ${{ matrix.manylinux_version }}
           PLATFORM: ${{ matrix.platform }}
         run: |
           pushd adbc
+          if [[ "${ARCH}" == "riscv64" ]]; then
+            (
+              arch="${ARCH}"
+              manylinux="${MANYLINUX}"
+              platform="${PLATFORM}"
+              set -a
+              source .env
+              set +a
+              export ARCH="${arch}" MANYLINUX="${manylinux}" PLATFORM="${platform}"
+              docker buildx bake \
+                -f compose.yaml \
+                --set "*.platform=${PLATFORM}" \
+                --load \
+                python-wheel-manylinux-build \
+                python-wheel-manylinux-relocate
+            )
+          fi
           docker compose run \
             -e SETUPTOOLS_SCM_PRETEND_VERSION=$VERSION \
             python-wheel-manylinux-build
@@ -599,6 +623,8 @@ jobs:
             adbc/python/adbc_driver_sqlite/repaired_wheels/*.whl
 
       - name: Test wheel 3.11
+        # pyarrow has no riscv64 wheel for Python 3.11 yet
+        if: matrix.arch != 'riscv64'
         env:
           ARCH: ${{ matrix.arch }}
           PLATFORM: ${{ matrix.platform }}
@@ -612,6 +638,10 @@ jobs:
           PLATFORM: ${{ matrix.platform }}
         run: |
           pushd adbc
+          if [[ "${ARCH}" == "riscv64" ]]; then
+            export PIP_EXTRA_INDEX_URL=https://pypi.riseproject.dev/simple
+            export PIP_PREFER_BINARY=true
+          fi
           env PYTHON=3.12 docker compose run python-wheel-manylinux-test
 
       - name: Test wheel 3.13
@@ -620,6 +650,10 @@ jobs:
           PLATFORM: ${{ matrix.platform }}
         run: |
           pushd adbc
+          if [[ "${ARCH}" == "riscv64" ]]; then
+            export PIP_EXTRA_INDEX_URL=https://pypi.riseproject.dev/simple
+            export PIP_PREFER_BINARY=true
+          fi
           env PYTHON=3.13 docker compose run python-wheel-manylinux-test
 
       - name: Test wheel 3.14
@@ -628,9 +662,15 @@ jobs:
           PLATFORM: ${{ matrix.platform }}
         run: |
           pushd adbc
+          if [[ "${ARCH}" == "riscv64" ]]; then
+            export PIP_EXTRA_INDEX_URL=https://pypi.riseproject.dev/simple
+            export PIP_PREFER_BINARY=true
+          fi
           env PYTHON=3.14 docker compose run python-wheel-manylinux-test
 
       - name: Test wheel 3.14t
+        # ghcr.io/astral-sh/uv:trixie-slim has no linux/riscv64 image yet
+        if: matrix.arch != 'riscv64'
         env:
           ARCH: ${{ matrix.arch }}
           PLATFORM: ${{ matrix.platform }}
@@ -639,6 +679,8 @@ jobs:
           env PYTHON=3.14t docker compose run python-wheel-manylinux-freethreaded-test
 
       - name: Test wheel 3.15
+        # pyarrow and pandas have no riscv64 wheels for Python 3.15 yet
+        if: matrix.arch != 'riscv64'
         env:
           ARCH: ${{ matrix.arch }}
           PLATFORM: ${{ matrix.platform }}
@@ -647,6 +689,8 @@ jobs:
           env PYTHON=3.15 docker compose run python-wheel-manylinux-test
 
       - name: Test wheel 3.15t
+        # ghcr.io/astral-sh/uv:trixie-slim has no linux/riscv64 image yet
+        if: matrix.arch != 'riscv64'
         env:
           ARCH: ${{ matrix.arch }}
           PLATFORM: ${{ matrix.platform }}
